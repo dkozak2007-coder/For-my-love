@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Anniversary Quest</title>
+<style>
+  :root{
+    /* ---- Theme 1: Romantic (default) ---- */
+    --bg-1: #1c1116;
+    --bg-2: #241620;
+    --bg-3: #2e1c28;
+    --card: #241620;
+    --card-border: rgba(216,164,178,0.2);
+    --text: #f5e9ee;
+    --text-dim: #c9a3b0;
+    --accent: #d88fa0;
+    --accent-glow: rgba(216,143,160,0.45);
+    --gold: #d8b866;
+    --heading-font: 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+    --body-font: Georgia, 'Times New Roman', serif;
+
+    --danger: #d43552;
+    --success: #2f9e6e;
+    --transition-slow: 0.8s cubic-bezier(.4,0,.2,1);
+    --transition-fast: 0.25s ease;
+  }
+
+  /* ---- Theme 2: Gothic Romance ---- */
+  body.theme-2{
+    --bg-1: #0b0708;
+    --bg-2: #150a0c;
+    --bg-3: #1d0c10;
+    --card: #130a0b;
+    --card-border: rgba(150,40,55,0.3);
+    --text: #ece1e1;
+    --text-dim: #a3797d;
+    --accent: #8f1836;
+    --accent-glow: rgba(143,24,54,0.55);
+    --gold: #b98b4e;
+    --heading-font: Georgia, 'Times New Roman', serif;
+    --body-font: Georgia, serif;
+  }
+
+  /* ---- Theme 3: Little Women / Call Me By Your Name ---- */
+  body.theme-3{
+    --bg-1: #e9d8b0;
+    --bg-2: #dfc790;
+    --bg-3: #d3b877;
+    --card: #ecdcb8;
+    --card-border: rgba(120,84,32,0.25);
+    --text: #3b2a14;
+    --text-dim: #6b5230;
+    --accent: #a9672c;
+    --accent-glow: rgba(169,103,44,0.35);
+    --gold: #8a5a22;
+    --heading-font: Georgia, 'Book Antiqua', serif;
+    --body-font: Georgia, serif;
+  }
+
+  /* ---- Theme 4: Greek Mythology ---- */
+  body.theme-4{
+    --bg-1: #f1eee6;
+    --bg-2: #e6e1d3;
+    --bg-3: #dad3bf;
+    --card: #f4f1e8;
+    --card-border: rgba(150,120,40,0.35);
+    --text: #2b2a24;
+    --text-dim: #5c5848;
+    --accent: #a8862f;
+    --accent-glow: rgba(168,134,47,0.4);
+    --gold: #a8862f;
+    --heading-font: 'Trajan Pro', 'Cinzel', Georgia, 'Times New Roman', serif;
+    --body-font: Georgia, serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin:0;
+    padding:0;
+    height:100vh;
+    height:100dvh;
+    width:100%;
+    overflow:hidden;
+    overscroll-behavior:none;
+  }
+
+  body{
+    font-family: var(--body-font);
+    background: radial-gradient(ellipse at 50% 20%, var(--bg-3) 0%, var(--bg-2) 45%, var(--bg-1) 100%);
+    color: var(--text);
+    transition: background var(--transition-slow), color var(--transition-slow);
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button, input{
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* atmospheric glow — automatically shifts hue per theme via --accent-glow */
+  body::before{
+    content:"";
+    position: fixed;
+    inset:0;
+    pointer-events:none;
+    background:
+      radial-gradient(circle at 20% 80%, var(--accent-glow), transparent 40%),
+      radial-gradient(circle at 80% 15%, var(--accent-glow), transparent 35%);
+    opacity: 0.5;
+    z-index:0;
+    transition: opacity var(--transition-slow), background var(--transition-slow);
+  }
+
+  /* cumulative dimmed mode — theme-agnostic dark overlay */
+  #dim-overlay{
+    position: fixed;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity 0.9s ease;
+  }
+
+  body.dimmed #dim-overlay{
+    opacity: 0.4;
+  }
+
+  #app{
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1;
+  }
+
+  .screen{
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 18px;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px) scale(0.99);
+    transition: opacity var(--transition-slow), transform var(--transition-slow), visibility 0s linear var(--transition-slow);
+    text-align: center;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100vw;
+  }
+
+  .screen.active{
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+    transition: opacity var(--transition-slow), transform var(--transition-slow), visibility 0s;
+  }
+
+  .title{
+    font-family: var(--heading-font);
+    font-size: clamp(1.6rem, 6.5vw, 2.4rem);
+    letter-spacing: 2px;
+    color: var(--text);
+    margin-bottom: 24px;
+    text-shadow: 0 0 18px var(--accent-glow);
+    transition: color var(--transition-slow), text-shadow var(--transition-slow);
+  }
+
+  .subtitle{
+    color: var(--text-dim);
+    font-size: clamp(0.92rem, 3.6vw, 1.05rem);
+    max-width: 620px;
+    width: 100%;
+    line-height: 1.7;
+    margin-bottom: 14px;
+    transition: color var(--transition-slow);
+  }
+
+  .btn{
+    font-family: var(--body-font);
+    font-size: clamp(0.95rem, 3.8vw, 1.05rem);
+    padding: 14px 34px;
+    min-height: 44px;
+    margin-top: 28px;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(180deg, var(--accent-glow), transparent);
+    color: var(--text);
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast), background var(--transition-slow), color var(--transition-slow), border-color var(--transition-slow);
+  }
+
+  .btn:hover{
+    border-color: var(--accent);
+    box-shadow: 0 0 24px var(--accent-glow);
+    transform: translateY(-2px);
+  }
+
+  .btn:active{
+    border-color: var(--accent);
+    box-shadow: 0 0 24px var(--accent-glow);
+    transform: translateY(0);
+  }
+
+  /* ----- decorative stage flourishes ----- */
+  .stage-label{
+    color: var(--gold);
+    letter-spacing: 2px;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    opacity: 0.85;
+    transition: color var(--transition-slow);
+  }
+
+  body.theme-4 .stage-label::before,
+  body.theme-4 .stage-label::after{
+    content: "🌿";
+    margin: 0 8px;
+    opacity: 0.7;
+  }
+
+  body.theme-2 .title{
+    letter-spacing: 4px;
+    animation: gothic-flicker 4s ease-in-out infinite;
+  }
+
+  @keyframes gothic-flicker{
+    0%, 100% { text-shadow: 0 0 18px var(--accent-glow); }
+    45% { text-shadow: 0 0 18px var(--accent-glow); }
+    47% { text-shadow: 0 0 4px var(--accent-glow); }
+    49% { text-shadow: 0 0 22px var(--accent-glow); }
+    52% { text-shadow: 0 0 8px var(--accent-glow); }
+    55% { text-shadow: 0 0 18px var(--accent-glow); }
+  }
+
+  body.theme-3 .title{
+    font-style: italic;
+  }
+
+  /* ----- hearts / lives ----- */
+  #hearts-bar{
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 5px;
+    z-index: 5;
+    max-width: 90vw;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .heart{
+    font-size: clamp(1.2rem, 5vw, 1.7rem);
+    display: inline-block;
+    opacity: 1;
+    filter: grayscale(0) drop-shadow(0 0 6px var(--accent-glow));
+    transition: opacity 0.5s ease, filter 0.5s ease, transform 0.4s ease;
+  }
+
+  .heart.lost{
+    opacity: 0.15;
+    filter: grayscale(1);
+    transform: scale(0.85);
+  }
+
+  /* ----- decorative heart stickers (atmosphere only) ----- */
+  #deco-hearts{
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .deco-heart{
+    position: absolute;
+    font-size: clamp(1rem, 4vw, 1.4rem);
+    opacity: 0.32;
+    filter: drop-shadow(0 0 6px var(--accent-glow));
+    animation: deco-float 6s ease-in-out infinite;
+    transition: opacity var(--transition-slow);
+  }
+
+  .deco-heart:nth-child(even){ animation-delay: -3s; }
+
+  @keyframes deco-float{
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .deco-heart:nth-child(1){ top: 3%; left: 3%; }
+  .deco-heart:nth-child(2){ top: 3%; right: 3%; }
+  .deco-heart:nth-child(3){ bottom: 3%; left: 3%; }
+  .deco-heart:nth-child(4){ bottom: 3%; right: 3%; }
+  .deco-heart:nth-child(5){ top: 38%; left: 2%; }
+  .deco-heart:nth-child(6){ top: 38%; right: 2%; }
+  .deco-heart:nth-child(7){ top: 70%; left: 4%; }
+  .deco-heart:nth-child(8){ top: 70%; right: 4%; }
+
+  /* ----- riddle screen ----- */
+  .progress-label{
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin-bottom: 30px;
+    transition: color var(--transition-slow);
+  }
+
+  #riddle-question-wrap{
+    min-height: 90px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  #riddle-question{
+    font-family: var(--heading-font);
+    font-size: clamp(1.15rem, 5vw, 1.6rem);
+    max-width: 700px;
+    width: 100%;
+    line-height: 1.5;
+    transition: opacity 0.35s ease, transform 0.35s ease, color var(--transition-slow);
+  }
+
+  #riddle-question.fade{
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  .question-emoji{
+    font-size: clamp(2rem, 9vw, 3rem);
+    line-height: 1;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 10px;
+    filter: drop-shadow(0 0 14px rgba(0,0,0,0.35));
+  }
+
+  #riddle-answers{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 30px;
+    width: 100%;
+    max-width: 640px;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  #riddle-answers.fade{
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  .answer-btn{
+    font-family: var(--body-font);
+    font-size: clamp(0.85rem, 3.6vw, 1rem);
+    padding: 14px 14px;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.3;
+    transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast), color var(--transition-slow);
+  }
+
+  .answer-btn:hover:not(:disabled){
+    border-color: var(--accent);
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+
+  .answer-btn:active:not(:disabled){
+    border-color: var(--accent);
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+
+  @media (max-width: 480px){
+    #riddle-answers{
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .answer-btn.correct{
+    background: rgba(47,158,110,0.25);
+    border-color: var(--success);
+    box-shadow: 0 0 20px rgba(47,158,110,0.35);
+  }
+
+  .answer-btn.wrong{
+    background: rgba(212,53,82,0.25);
+    border-color: var(--danger);
+    animation: shake 0.45s ease;
+  }
+
+  @keyframes shake{
+    10%,90%{ transform: translateX(-2px); }
+    20%,80%{ transform: translateX(4px); }
+    30%,50%,70%{ transform: translateX(-9px); }
+    40%,60%{ transform: translateX(9px); }
+  }
+
+  /* ----- Unlucky overlay ----- */
+  #screen-anlakich{
+    background: radial-gradient(circle at 50% 50%, rgba(212,53,82,0.15), var(--bg-1) 70%);
+  }
+
+  #anlakich-text{
+    font-family: var(--heading-font);
+    font-size: clamp(2.4rem, 14vw, 5rem);
+    letter-spacing: 6px;
+    color: var(--danger);
+    text-shadow: 0 0 40px rgba(212,53,82,0.6);
+    animation: anlakich-pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes anlakich-pulse{
+    0%, 100% { opacity: 0.85; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.03); }
+  }
+
+  /* ----- modal-like screens (password / captcha) ----- */
+  .modal-card{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 32px 24px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 0 60px rgba(0,0,0,0.35);
+    transition: background var(--transition-slow), border-color var(--transition-slow);
+  }
+
+  .modal-card input[type="text"], .modal-card input[type="password"]{
+    font-family: var(--body-font);
+    font-size: 16px;
+    padding: 12px 16px;
+    min-height: 44px;
+    width: 100%;
+    margin-top: 18px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: rgba(0,0,0,0.06);
+    color: var(--text);
+    outline: none;
+    transition: border-color var(--transition-fast);
+  }
+
+  .modal-card input:focus{
+    border-color: var(--accent);
+  }
+
+  .error-msg{
+    color: var(--danger);
+    font-size: 0.9rem;
+    min-height: 20px;
+    margin-top: 12px;
+  }
+
+  .emoji-row{
+    font-size: clamp(2.4rem, 12vw, 3.5rem);
+    margin-bottom: 10px;
+    letter-spacing: clamp(8px, 4vw, 20px);
+  }
+
+  .password-prompt{
+    font-family: var(--heading-font);
+    font-size: clamp(1.1rem, 5vw, 1.4rem);
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  /* ----- reward screens ----- */
+  .reward-word{
+    font-family: var(--heading-font);
+    font-size: clamp(1.8rem, 8vw, 3.2rem);
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-shadow: 0 0 30px var(--accent-glow);
+    margin: 10px 0;
+    max-width: 750px;
+    line-height: 1.3;
+    transition: color var(--transition-slow), text-shadow var(--transition-slow);
+  }
+
+  #stage3-reward-heart{
+    max-width: min(320px, 70vw);
+    max-height: min(320px, 40vh);
+    margin: 10px 0;
+    filter: drop-shadow(0 0 30px var(--accent-glow));
+  }
+
+  /* ----- intro photo placeholder ----- */
+  #intro-photo{
+    display: block;
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 18px;
+    border: 3px solid var(--card-border);
+    background: var(--card);
+    box-shadow: 0 0 30px var(--accent-glow);
+    margin: 0 auto 22px auto;
+  }
+
+  /* ----- Tetris (Stage 4 / Greek framing, dark canvas for playability) ----- */
+  #screen-tetris{
+    justify-content: flex-start;
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+
+  #tetris-canvas{
+    background: #17140f;
+    border: 2px solid var(--gold);
+    border-radius: 8px;
+    box-shadow: 0 0 30px var(--accent-glow);
+    margin-top: 14px;
+    width: auto;
+    height: auto;
+    max-width: min(90vw, 220px);
+    max-height: 44dvh;
+    touch-action: none;
+  }
+
+  #tetris-controls{
+    display: grid;
+    grid-template-columns: repeat(3, minmax(56px, 68px));
+    grid-template-rows: repeat(2, 52px);
+    gap: 10px;
+    margin-top: 18px;
+    justify-content: center;
+  }
+
+  .tetris-btn{
+    font-family: var(--body-font);
+    font-size: 1.5rem;
+    border-radius: 12px;
+    border: 2px solid var(--gold);
+    background: linear-gradient(180deg, var(--accent-glow), var(--card));
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .tetris-btn:hover, .tetris-btn:active{
+    box-shadow: 0 0 18px var(--accent-glow);
+    transform: translateY(1px);
+  }
+
+  #tetris-btn-rotate{ grid-column: 2; grid-row: 1; }
+  #tetris-btn-left{ grid-column: 1; grid-row: 2; }
+  #tetris-btn-down{ grid-column: 2; grid-row: 2; }
+  #tetris-btn-right{ grid-column: 3; grid-row: 2; }
+
+  #screen-blackout{
+    background: #000;
+  }
+
+  #screen-jumpscare{
+    background: #000;
+  }
+
+  .screen.instant{
+    transition: none !important;
+  }
+
+  #jumpscare-emoji{
+    font-size: clamp(6rem, 40vw, 16rem);
+    line-height: 1;
+    filter: drop-shadow(0 0 40px rgba(255,0,0,0.6));
+  }
+
+  #qr-code{
+    width: min(220px, 60vw);
+    height: min(220px, 60vw);
+    object-fit: contain;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    margin: 16px 0;
+  }
+</style>
+</head>
+<body class="theme-1">
+
+<div id="dim-overlay"></div>
+<div id="deco-hearts"></div>
+
+<div id="app">
+
+  <div id="hearts-bar"></div>
+
+  <!-- ============ INTRO SCREEN (Stage 1 theme) ============ -->
+  <section id="screen-start" class="screen active">
+    <!-- photo embedded from "Для Еммы/загружено (1).jpg" — swap the base64 below to change it -->
+    <img id="intro-photo" src="data:image/jpeg;base64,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" alt="Our photo">
+    <div class="title">A Quest For You</div>
+    <!-- TODO: insert romantic intro text -->
+    <p class="subtitle"><!-- TODO: intro line 1 --></p>
+    <p class="subtitle"><!-- TODO: intro line 2 --></p>
+    <p class="subtitle"><!-- TODO: intro line 3 --></p>
+    <button class="btn" id="btn-start">Begin the most romantically pompous quest</button>
+  </section>
+
+  <!-- ============ RIDDLE SCREEN (shared across all stages) ============ -->
+  <section id="screen-riddle" class="screen">
+    <div class="stage-label" id="stage-label"></div>
+    <div class="progress-label" id="progress-label"></div>
+    <div id="riddle-question-wrap">
+      <div id="riddle-question"></div>
+    </div>
+    <div id="riddle-answers"></div>
+  </section>
+
+  <!-- ============ UNLUCKY ============ -->
+  <section id="screen-anlakich" class="screen">
+    <div id="anlakich-text">Unlucky...</div>
+  </section>
+
+  <!-- ============ PASSWORD MODAL (Stage 1 fail) ============ -->
+  <section id="screen-password1" class="screen">
+    <div class="modal-card">
+      <div class="title" style="font-size:1.6rem;">A Dead End</div>
+      <div class="emoji-row">🦢🦢</div>
+      <input type="password" id="password-input1" placeholder="Password">
+      <div class="error-msg" id="password-error1"></div>
+      <button class="btn" id="password-submit1">Confirm</button>
+    </div>
+  </section>
+
+  <!-- ============ PASSWORD MODAL (Stage 2 fail) ============ -->
+  <section id="screen-password2" class="screen">
+    <div class="modal-card">
+      <div class="title" style="font-size:1.6rem;">A Dead End</div>
+      <div class="password-prompt">Labubu + Kakashka = ?</div>
+      <input type="text" id="password-input2" placeholder="Your answer">
+      <div class="error-msg" id="password-error2"></div>
+      <button class="btn" id="password-submit2">Confirm</button>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 1 REWARD (still Stage 1 theme) ============ -->
+  <section id="screen-reward1" class="screen">
+    <div class="reward-word">Soooo Cute</div>
+    <button class="btn" id="reward1-continue">Continue</button>
+  </section>
+
+  <!-- ============ STAGE 2 REWARD ============ -->
+  <section id="screen-reward2" class="screen">
+    <div class="reward-word" id="reward2-text"></div>
+    <button class="btn" id="reward2-continue">Continue</button>
+  </section>
+
+  <!-- ============ STAGE 3 REWARD ============ -->
+  <section id="screen-reward3" class="screen">
+    <!-- heart image embedded from "Для Еммы/загружено.jpg" — swap the base64 below to change it -->
+    <img id="stage3-reward-heart" src="data:image/jpeg;base64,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" alt="Heart">
+    <button class="btn" id="reward3-continue">Continue</button>
+  </section>
+
+  <!-- ============ STAGE 4 — MESSAGE AFTER RIDDLE ============ -->
+  <section id="screen-stage4-message" class="screen">
+    <p class="subtitle" style="font-size:1.4rem;">Just one last step remains</p>
+    <button class="btn" id="stage4-message-continue">Continue</button>
+  </section>
+
+  <!-- ============ CARDS PASSWORD GATE (Stage 1 romantic theme, no lives) ============ -->
+  <section id="screen-cards-password" class="screen">
+    <div class="modal-card">
+      <div class="title" style="font-size:1.6rem;">One More Thing</div>
+      <p class="subtitle">I gave you 4 cards — put them in order, read the first letter of each line, and type what they spell</p>
+      <input type="password" id="cards-password-input" placeholder="Password">
+      <div class="error-msg" id="cards-password-error"></div>
+      <button class="btn" id="cards-password-submit">Confirm</button>
+    </div>
+  </section>
+
+  <!-- ============ TETRIS CONTROLS HINT ============ -->
+  <section id="screen-controls-hint" class="screen">
+    <div class="title" style="font-size:clamp(1.4rem,6vw,2rem);">Use the buttons below to play</div>
+  </section>
+
+  <!-- ============ TETRIS ============ -->
+  <section id="screen-tetris" class="screen">
+    <div class="stage-label">Final Trial</div>
+    <div class="progress-label" id="tetris-goal">Goal: 35 points</div>
+    <div class="progress-label" id="tetris-score">Points: 0</div>
+    <canvas id="tetris-canvas" width="240" height="480"></canvas>
+    <div id="tetris-controls">
+      <button class="tetris-btn" id="tetris-btn-rotate" aria-label="Rotate">⟳</button>
+      <button class="tetris-btn" id="tetris-btn-left" aria-label="Move left">◀</button>
+      <button class="tetris-btn" id="tetris-btn-down" aria-label="Soft drop">▼</button>
+      <button class="tetris-btn" id="tetris-btn-right" aria-label="Move right">▶</button>
+    </div>
+  </section>
+
+  <!-- ============ BLACKOUT BEFORE JUMPSCARE ============ -->
+  <section id="screen-blackout" class="screen"></section>
+
+  <!-- ============ JUMPSCARE ============ -->
+  <section id="screen-jumpscare" class="screen instant">
+    <!-- TODO: replace with your own scare image/gif, e.g.: -->
+    <!-- <img src="scare.gif" style="max-width:100%; max-height:100%;"> -->
+    <div id="jumpscare-emoji">👹</div>
+  </section>
+
+  <!-- ============ FINAL SCREEN (back to Stage 1 / Romantic theme) ============ -->
+  <section id="screen-final" class="screen">
+    <div class="title">Happy Anniversary</div>
+    <div class="reward-word" id="finale-bag-text" style="font-size: clamp(1.4rem, 6vw, 2rem);">It's in your bag</div>
+    <!-- TODO: replace with the real QR code linking to the gift card -->
+    <img id="qr-code" src="qr-placeholder.png" alt="Gift card QR code">
+    <p class="subtitle"><!-- TODO: final caption text --></p>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     SETTINGS / DATA — edit here
+     ============================================================ */
+
+  const STAGE1_LIVES = 3;
+  const STAGE2_LIVES = 3;
+  const STAGE3_LIVES = 3;
+  const STAGE4_LIVES = 1;
+
+  const STAGE1_PASSWORD = "Love";
+  const STAGE2_ANSWER = "Emma";
+  const CARDS_PASSWORD_ANSWER = "MYWHOLEHEART";
+
+  const REWARD_TEXT_2 = "I've a Smart Gf";
+
+  const DECO_HEARTS = {
+    1: ["💕", "🤍", "💗", "💕", "🤍", "💗", "💕", "🤍"],
+    2: ["🖤", "🥀", "🖤", "💔", "🥀", "🖤", "💔", "🥀"],
+    3: ["🤎", "🧡", "🤍", "🤎", "🧡", "🤍", "🤎", "🧡"],
+    4: ["🤍", "💛", "🤍", "💛", "🤍", "💛", "🤍", "💛"]
+  };
+
+  const stage1Riddles = [
+    {
+      question: "Where did you become my gf?",
+      answers: ["Bench", "Restaurant", "On the walk", "In your house after Harry Potter"],
+      correctIndex: 0
+    },
+    {
+      question: "What did we order on the first date?",
+      answers: ["Chicken and Miso soup", "2 Miso Soups", "WE DIDN'T EAT", "Spaghetti with truffles and beef"],
+      correctIndex: 0
+    },
+    {
+      question: "What movie was playing in the background during our first kiss?",
+      answers: ["Frankenstein", "Howl's Moving Castle", "Marty Supreme", "Die My Love"],
+      correctIndex: 0
+    },
+    {
+      question: "Just in case ()?",
+      answers: ["Sweatpants", "Jeans", "Trousers", "Shorts"],
+      correctIndex: 0
+    },
+    {
+      question: "Ivanka?",
+      answers: ["Kakaska", "Labubu", "A kid", "The reason you are visiting my house"],
+      correctIndex: 0
+    },
+    {
+      question: "Who moggs Emma?",
+      answers: ["Nobody", "Theo", "Emma Watson", "Billie Eilish"],
+      correctIndex: 0
+    },
+    {
+      question: "What happens at night?",
+      answers: ["Game of Thrones", "Watching a movie", "Sleeping", "Eating"],
+      correctIndex: 0
+    }
+  ];
+
+  const stage2Riddles = [
+    {
+      question: "In Macbeth, what do the three witches chant while stirring their cauldron?",
+      answers: ["Double, double toil and trouble", "Out, damned spot", "Something wicked this way comes", "Fair is foul, and foul is fair"],
+      correctIndex: 0
+    },
+    {
+      question: "In old folklore, what was a love potion traditionally believed to do to the one who drank it?",
+      answers: ["Make them fall helplessly in love with the giver", "Grant them eternal youth", "Let them see the future", "Turn them invisible"],
+      correctIndex: 0
+    },
+    {
+      question: "Which Irish city was home to Bram Stoker, the author of Dracula?",
+      answers: ["Dublin", "Cork", "Belfast", "Galway"],
+      correctIndex: 0
+    },
+    {
+      question: "In Wuthering Heights, what is the name of the wild moorland estate where Heathcliff and Catherine grew up?",
+      answers: ["Wuthering Heights", "Thornfield Hall", "Manderley", "Northanger Abbey"],
+      correctIndex: 0
+    },
+    {
+      question: "In Dracula, what must be driven through a vampire's heart to kill it?",
+      answers: ["A wooden stake", "A silver bullet", "A clove of garlic", "Holy water"],
+      correctIndex: 0
+    }
+  ];
+
+  const stage3Riddles = [
+    {
+      question: "In Little Women, what does Jo sell to help pay for her mother's trip to see their wounded father?",
+      answers: ["Her hair", "Her books", "Her writing desk", "Her jewelry"],
+      correctIndex: 0
+    },
+    {
+      question: "What instrument is central to Elio's talent in Call Me By Your Name?",
+      answers: ["Piano", "Violin", "Guitar", "Cello"],
+      correctIndex: 0
+    },
+    {
+      question: "How long was a relationship between rocks))?",
+      answers: ["183 years ", "0 years ", "What?", "4 years"],
+      correctIndex: 0
+    },
+    {
+      question: "What illness does Beth March famously fall gravely ill with in Little Women?",
+      answers: ["Scarlet fever", "Tuberculosis", "Influenza", "Pneumonia"],
+      correctIndex: 0
+    },
+    {
+      question: "What decade is Call Me By Your Name set in?",
+      answers: ["The 1980s", "The 1960s", "The 1970s", "The 1990s"],
+      correctIndex: 0
+    }
+  ];
+
+  const stage4Riddles = [
+    {
+      question: "What was Achilles' only vulnerable spot?",
+      answers: ["His heel", "His eye", "His heart", "His shoulder"],
+      correctIndex: 0
+    },
+    {
+      question: "Who was the Greek goddess of love and beauty?",
+      answers: ["Aphrodite", "Athena", "Hera", "Artemis"],
+      correctIndex: 0
+    },
+    {
+      question: "What object did Paris use to award Aphrodite the title of most beautiful goddess?",
+      answers: ["A golden apple", "A silver crown", "A bronze shield", "A laurel wreath"],
+      correctIndex: 0
+    },
+    {
+      question: "Who was Achilles' closest companion in the Iliad?",
+      answers: ["Patroclus", "Odysseus", "Hector", "Ajax"],
+      correctIndex: 0
+    },
+    {
+      question: "In Greek myth, what did Orpheus try to do for his love Eurydice?",
+      answers: ["Bring her back from the underworld", "Turn her into a star", "Marry Hades", "Become immortal for her"],
+      correctIndex: 0
+    }
+  ];
+
+  /* ============================================================
+     ENGINE
+     ============================================================ */
+
+  const stagesConfig = {
+    1: { riddles: stage1Riddles, lives: STAGE1_LIVES, onFail: "password1", rewardScreen: "screen-reward1", label: "Stage 1", theme: 1 },
+    2: { riddles: stage2Riddles, lives: STAGE2_LIVES, onFail: "password2", rewardScreen: "screen-reward2", label: "Stage 2", theme: 2 },
+    3: { riddles: stage3Riddles, lives: STAGE3_LIVES, onFail: "restart", rewardScreen: "screen-reward3", label: "Stage 3", theme: 3 },
+    4: { riddles: stage4Riddles, lives: STAGE4_LIVES, onFail: "restart", rewardScreen: "screen-stage4-message", label: "Stage 4", theme: 4 }
+  };
+
+  const state = {
+    stage: 0,
+    riddleIndex: 0,
+    lives: 0,
+    locked: false
+  };
+
+  // DOM refs
+  const heartsBar = document.getElementById("hearts-bar");
+  const stageLabel = document.getElementById("stage-label");
+  const progressLabel = document.getElementById("progress-label");
+  const questionEl = document.getElementById("riddle-question");
+  const answersEl = document.getElementById("riddle-answers");
+  const decoHeartsEl = document.getElementById("deco-hearts");
+
+  const screens = document.querySelectorAll(".screen");
+
+  function showScreen(id){
+    screens.forEach(s => s.classList.remove("active"));
+    const target = document.getElementById(id);
+    if(target) target.classList.add("active");
+  }
+
+  function updateDecoHearts(n){
+    const list = DECO_HEARTS[n] || DECO_HEARTS[1];
+    decoHeartsEl.innerHTML = list.map(e => '<span class="deco-heart">' + e + '</span>').join("");
+  }
+
+  function setTheme(n){
+    document.body.classList.remove("theme-1", "theme-2", "theme-3", "theme-4");
+    document.body.classList.add("theme-" + n);
+    updateDecoHearts(n);
+  }
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderQuestionText(el, text){
+    el.innerHTML = "";
+    try{
+      const match = text.match(/^([\p{Extended_Pictographic}️‍\s]+)/u);
+      if(match && /\p{Extended_Pictographic}/u.test(match[1])){
+        const emojiPart = match[1].trimEnd();
+        const rest = text.slice(match[1].length).trim();
+        const emojiSpan = document.createElement("span");
+        emojiSpan.className = "question-emoji";
+        emojiSpan.textContent = emojiPart;
+        el.appendChild(emojiSpan);
+        if(rest){
+          const restSpan = document.createElement("span");
+          restSpan.textContent = " " + rest;
+          el.appendChild(restSpan);
+        }
+        return;
+      }
+    } catch(e){
+      /* Unicode property escapes unsupported — fall back to plain text below */
+    }
+    el.textContent = text;
+  }
+
+  function applyDimmed(){
+    if(!document.body.classList.contains("dimmed")){
+      document.body.classList.add("dimmed");
+    }
+  }
+
+  function initHearts(total){
+    heartsBar.innerHTML = "";
+    for(let i = 0; i < total; i++){
+      const span = document.createElement("span");
+      span.className = "heart";
+      span.textContent = "❤️";
+      heartsBar.appendChild(span);
+    }
+  }
+
+  function loseHeart(){
+    const litHearts = heartsBar.querySelectorAll(".heart:not(.lost)");
+    if(litHearts.length){
+      litHearts[litHearts.length - 1].classList.add("lost");
+    }
+  }
+
+  function startStage(stageNum){
+    state.stage = stageNum;
+    state.riddleIndex = 0;
+    state.locked = false;
+    const cfg = stagesConfig[stageNum];
+    state.lives = cfg.lives;
+    setTheme(cfg.theme);
+    initHearts(cfg.lives);
+    stageLabel.textContent = cfg.label;
+    showScreen("screen-riddle");
+    renderCurrentRiddle();
+  }
+
+  function renderCurrentRiddle(){
+    const cfg = stagesConfig[state.stage];
+    const riddle = cfg.riddles[state.riddleIndex];
+
+    let shuffled = riddle.answers.map((text, idx) => ({ text: text, correct: idx === riddle.correctIndex }));
+    shuffled = shuffle(shuffled);
+
+    questionEl.classList.add("fade");
+    answersEl.classList.add("fade");
+
+    setTimeout(() => {
+      progressLabel.textContent = "Riddle " + (state.riddleIndex + 1) + " of " + cfg.riddles.length;
+      renderQuestionText(questionEl, riddle.question);
+      answersEl.innerHTML = "";
+
+      shuffled.forEach(item => {
+        const btn = document.createElement("button");
+        btn.className = "answer-btn";
+        btn.textContent = item.text;
+        btn.addEventListener("click", function(){ handleAnswer(btn, item.correct); });
+        answersEl.appendChild(btn);
+      });
+
+      questionEl.classList.remove("fade");
+      answersEl.classList.remove("fade");
+    }, 200);
+  }
+
+  function handleAnswer(btn, correct){
+    if(state.locked) return;
+
+    if(correct){
+      state.locked = true;
+      btn.classList.add("correct");
+      Array.from(answersEl.children).forEach(b => b.disabled = true);
+
+      setTimeout(() => {
+        state.riddleIndex++;
+        const cfg = stagesConfig[state.stage];
+        if(state.riddleIndex >= cfg.riddles.length){
+          if(state.stage === 2){
+            document.getElementById("reward2-text").textContent = REWARD_TEXT_2;
+          }
+          showScreen(cfg.rewardScreen);
+          state.locked = false;
+        } else {
+          state.locked = false;
+          renderCurrentRiddle();
+        }
+      }, 650);
+    } else {
+      btn.classList.add("wrong");
+      setTimeout(() => btn.classList.remove("wrong"), 450);
+
+      state.lives--;
+      loseHeart();
+
+      if(state.lives <= 0){
+        state.locked = true;
+        triggerAnlakich();
+      }
+    }
+  }
+
+  function triggerAnlakich(){
+    applyDimmed();
+    showScreen("screen-anlakich");
+
+    setTimeout(() => {
+      const cfg = stagesConfig[state.stage];
+      state.locked = false;
+
+      if(cfg.onFail === "restart"){
+        startStage(state.stage);
+      } else if(cfg.onFail === "password1"){
+        document.getElementById("password-input1").value = "";
+        document.getElementById("password-error1").textContent = "";
+        showScreen("screen-password1");
+      } else if(cfg.onFail === "password2"){
+        document.getElementById("password-input2").value = "";
+        document.getElementById("password-error2").textContent = "";
+        showScreen("screen-password2");
+      }
+    }, 3000);
+  }
+
+  function normalize(str){
+    return str.trim().toLowerCase().replace(/\s+/g, " ");
+  }
+
+  /* ----- event bindings ----- */
+
+  updateDecoHearts(1);
+
+  document.getElementById("btn-start").addEventListener("click", function(){
+    startStage(1);
+  });
+
+  document.getElementById("reward1-continue").addEventListener("click", function(){
+    startStage(2);
+  });
+
+  document.getElementById("reward2-continue").addEventListener("click", function(){
+    startStage(3);
+  });
+
+  document.getElementById("reward3-continue").addEventListener("click", function(){
+    startStage(4);
+  });
+
+  document.getElementById("password-submit1").addEventListener("click", function(){
+    const input = document.getElementById("password-input1");
+    const errorEl = document.getElementById("password-error1");
+    if(normalize(input.value) === normalize(STAGE1_PASSWORD)){
+      errorEl.textContent = "";
+      startStage(1);
+    } else {
+      errorEl.textContent = "Wrong password. Try again.";
+    }
+  });
+
+  document.getElementById("password-input1").addEventListener("keydown", function(e){
+    if(e.key === "Enter") document.getElementById("password-submit1").click();
+  });
+
+  document.getElementById("password-submit2").addEventListener("click", function(){
+    const input = document.getElementById("password-input2");
+    const errorEl = document.getElementById("password-error2");
+    if(normalize(input.value) === normalize(STAGE2_ANSWER)){
+      errorEl.textContent = "";
+      startStage(2);
+    } else {
+      errorEl.textContent = "Not quite. Try again.";
+    }
+  });
+
+  document.getElementById("password-input2").addEventListener("keydown", function(e){
+    if(e.key === "Enter") document.getElementById("password-submit2").click();
+  });
+
+  document.getElementById("stage4-message-continue").addEventListener("click", function(){
+    document.getElementById("cards-password-input").value = "";
+    document.getElementById("cards-password-error").textContent = "";
+    setTheme(1);
+    showScreen("screen-cards-password");
+  });
+
+  function normalizeCardsPassword(str){
+    return str.replace(/[\s-]+/g, "").toUpperCase();
+  }
+
+  document.getElementById("cards-password-submit").addEventListener("click", function(){
+    const input = document.getElementById("cards-password-input");
+    const errorEl = document.getElementById("cards-password-error");
+    if(normalizeCardsPassword(input.value) === CARDS_PASSWORD_ANSWER){
+      errorEl.textContent = "";
+      setTheme(4);
+      showScreen("screen-controls-hint");
+      setTimeout(() => {
+        showScreen("screen-tetris");
+        startTetris();
+      }, 5000);
+    } else {
+      errorEl.textContent = "Not quite. Try again.";
+    }
+  });
+
+  document.getElementById("cards-password-input").addEventListener("keydown", function(e){
+    if(e.key === "Enter") document.getElementById("cards-password-submit").click();
+  });
+
+  /* ============================================================
+     FINAL TRIAL — TETRIS (canvas, vanilla JS)
+     ============================================================ */
+
+  const TETRIS_GOAL = 35; // 1 point per locked piece (not per cleared line)
+  const TETRIS_COLS = 10;
+  const TETRIS_ROWS = 20;
+  const TETRIS_BLOCK = 24;
+  const TETRIS_DROP_INTERVAL = 500 * 0.6; // 40% faster than classic Tetris speed
+
+  const TETROMINOES = {
+    I: { size: 4, cells: [[1,0],[1,1],[1,2],[1,3]], color: "#4dd0e1" },
+    O: { size: 2, cells: [[0,0],[0,1],[1,0],[1,1]], color: "#ffd54f" },
+    T: { size: 3, cells: [[0,1],[1,0],[1,1],[1,2]], color: "#ba68c8" },
+    S: { size: 3, cells: [[0,1],[0,2],[1,0],[1,1]], color: "#81c784" },
+    Z: { size: 3, cells: [[0,0],[0,1],[1,1],[1,2]], color: "#e57373" },
+    J: { size: 3, cells: [[0,0],[1,0],[1,1],[1,2]], color: "#64b5f6" },
+    L: { size: 3, cells: [[0,2],[1,0],[1,1],[1,2]], color: "#ffb74d" }
+  };
+  const TETROMINO_KEYS = Object.keys(TETROMINOES);
+
+  const tetrisCanvas = document.getElementById("tetris-canvas");
+  const tetrisCtx = tetrisCanvas.getContext("2d");
+  const tetrisScoreEl = document.getElementById("tetris-score");
+
+  let tetrisBoard = [];
+  let tetrisPiece = null;
+  let tetrisScore = 0;
+  let tetrisActive = false;
+  let tetrisRafId = null;
+  let tetrisDropAccumulator = 0;
+  let tetrisLastTime = 0;
+
+  function tetrisEmptyBoard(){
+    const board = [];
+    for(let r = 0; r < TETRIS_ROWS; r++){
+      board.push(new Array(TETRIS_COLS).fill(null));
+    }
+    return board;
+  }
+
+  function tetrisRandomPiece(){
+    const key = TETROMINO_KEYS[Math.floor(Math.random() * TETROMINO_KEYS.length)];
+    const def = TETROMINOES[key];
+    return {
+      size: def.size,
+      cells: def.cells.map(c => c.slice()),
+      color: def.color,
+      row: 0,
+      col: Math.floor((TETRIS_COLS - def.size) / 2)
+    };
+  }
+
+  function tetrisCollides(piece, dRow, dCol, cellsOverride){
+    const testCells = cellsOverride || piece.cells;
+    for(let i = 0; i < testCells.length; i++){
+      const r = testCells[i][0];
+      const c = testCells[i][1];
+      const boardRow = piece.row + r + dRow;
+      const boardCol = piece.col + c + dCol;
+      if(boardCol < 0 || boardCol >= TETRIS_COLS || boardRow >= TETRIS_ROWS) return true;
+      if(boardRow >= 0 && tetrisBoard[boardRow][boardCol]) return true;
+    }
+    return false;
+  }
+
+  function tetrisRotateCells(piece){
+    const n = piece.size;
+    return piece.cells.map(([r, c]) => [c, n - 1 - r]);
+  }
+
+  function tetrisSpawn(){
+    tetrisPiece = tetrisRandomPiece();
+    if(tetrisCollides(tetrisPiece, 0, 0)){
+      tetrisGameOver();
+    }
+  }
+
+  function tetrisGameOver(){
+    tetrisBoard = tetrisEmptyBoard();
+    tetrisScore = 0;
+    tetrisScoreEl.textContent = "Points: 0";
+    tetrisSpawn();
+  }
+
+  function tetrisClearLines(){
+    for(let r = TETRIS_ROWS - 1; r >= 0; r--){
+      if(tetrisBoard[r].every(cell => cell)){
+        tetrisBoard.splice(r, 1);
+        tetrisBoard.unshift(new Array(TETRIS_COLS).fill(null));
+        r++;
+      }
+    }
+  }
+
+  function tetrisLock(){
+    tetrisPiece.cells.forEach(([r, c]) => {
+      const boardRow = tetrisPiece.row + r;
+      const boardCol = tetrisPiece.col + c;
+      if(boardRow >= 0){
+        tetrisBoard[boardRow][boardCol] = tetrisPiece.color;
+      }
+    });
+
+    tetrisClearLines();
+
+    tetrisScore++;
+    tetrisScoreEl.textContent = "Points: " + tetrisScore;
+
+    if(tetrisScore >= TETRIS_GOAL){
+      stopTetris();
+      triggerFinale();
+      return;
+    }
+
+    tetrisSpawn();
+  }
+
+  function tetrisMove(dRow, dCol){
+    if(!tetrisActive || !tetrisPiece) return false;
+    if(!tetrisCollides(tetrisPiece, dRow, dCol)){
+      tetrisPiece.row += dRow;
+      tetrisPiece.col += dCol;
+      return true;
+    }
+    return false;
+  }
+
+  function tetrisRotate(){
+    if(!tetrisActive || !tetrisPiece) return;
+    const rotated = tetrisRotateCells(tetrisPiece);
+    if(!tetrisCollides(tetrisPiece, 0, 0, rotated)){
+      tetrisPiece.cells = rotated;
+    }
+  }
+
+  function tetrisDrop(){
+    if(!tetrisMove(1, 0)){
+      tetrisLock();
+    }
+  }
+
+  function tetrisDrawBlock(col, row, color){
+    const x = col * TETRIS_BLOCK;
+    const y = row * TETRIS_BLOCK;
+    tetrisCtx.fillStyle = color;
+    tetrisCtx.fillRect(x + 1, y + 1, TETRIS_BLOCK - 2, TETRIS_BLOCK - 2);
+  }
+
+  function tetrisDraw(){
+    tetrisCtx.fillStyle = "#17140f";
+    tetrisCtx.fillRect(0, 0, tetrisCanvas.width, tetrisCanvas.height);
+
+    for(let r = 0; r < TETRIS_ROWS; r++){
+      for(let c = 0; c < TETRIS_COLS; c++){
+        if(tetrisBoard[r][c]){
+          tetrisDrawBlock(c, r, tetrisBoard[r][c]);
+        }
+      }
+    }
+
+    if(tetrisPiece){
+      tetrisPiece.cells.forEach(([r, c]) => {
+        const drawRow = tetrisPiece.row + r;
+        if(drawRow >= 0){
+          tetrisDrawBlock(tetrisPiece.col + c, drawRow, tetrisPiece.color);
+        }
+      });
+    }
+  }
+
+  function tetrisLoop(timestamp){
+    if(!tetrisActive) return;
+    if(!tetrisLastTime) tetrisLastTime = timestamp;
+    const delta = timestamp - tetrisLastTime;
+    tetrisLastTime = timestamp;
+    tetrisDropAccumulator += delta;
+
+    if(tetrisDropAccumulator >= TETRIS_DROP_INTERVAL){
+      tetrisDropAccumulator = 0;
+      tetrisDrop();
+    }
+
+    tetrisDraw();
+    tetrisRafId = requestAnimationFrame(tetrisLoop);
+  }
+
+  function startTetris(){
+    tetrisBoard = tetrisEmptyBoard();
+    tetrisScore = 0;
+    tetrisScoreEl.textContent = "Points: 0";
+    tetrisActive = true;
+    tetrisLastTime = 0;
+    tetrisDropAccumulator = 0;
+    tetrisSpawn();
+    tetrisRafId = requestAnimationFrame(tetrisLoop);
+  }
+
+  function stopTetris(){
+    tetrisActive = false;
+    if(tetrisRafId) cancelAnimationFrame(tetrisRafId);
+  }
+
+  function tetrisControlLeft(){ if(!tetrisActive) return; tetrisMove(0, -1); tetrisDraw(); }
+  function tetrisControlRight(){ if(!tetrisActive) return; tetrisMove(0, 1); tetrisDraw(); }
+  function tetrisControlDown(){ if(!tetrisActive) return; tetrisDrop(); tetrisDraw(); }
+  function tetrisControlRotate(){ if(!tetrisActive) return; tetrisRotate(); tetrisDraw(); }
+
+  function bindTetrisButton(id, handler){
+    const el = document.getElementById(id);
+    el.addEventListener("touchstart", function(e){ e.preventDefault(); handler(); }, { passive: false });
+    el.addEventListener("click", handler);
+  }
+
+  bindTetrisButton("tetris-btn-left", tetrisControlLeft);
+  bindTetrisButton("tetris-btn-right", tetrisControlRight);
+  bindTetrisButton("tetris-btn-down", tetrisControlDown);
+  bindTetrisButton("tetris-btn-rotate", tetrisControlRotate);
+
+  function playScareSound(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const bufferSize = Math.floor(ctx.sampleRate * 0.4);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for(let i = 0; i < bufferSize; i++){
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(90, ctx.currentTime);
+
+      noise.connect(gain);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      noise.start();
+      osc.start();
+      osc.stop(ctx.currentTime + 0.4);
+    } catch(e){
+      /* Web Audio unavailable — fail silently */
+    }
+  }
+
+  function triggerFinale(){
+    showScreen("screen-blackout");
+    setTimeout(() => {
+      showScreen("screen-jumpscare");
+      playScareSound();
+      setTimeout(() => {
+        setTheme(1);
+        showScreen("screen-final");
+      }, 1500);
+    }, 2000);
+  }
+
+})();
+</script>
+
+</body>
+</html>
